@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IU Campus Crime Dashboard</title>
+<meta name="description" content="Interactive dashboard of crime reports on the Indiana University Bloomington campus: trends, crime types, hotspots and case outcomes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<style>
+:root { --bg:#0b0b0d; --card:rgba(22,22,26,.82); --line:rgba(255,255,255,.09); --ink:#f4f4f5; --muted:#a1a1aa; --crimson:#990000; --cream:#eedfbd; }
+* { box-sizing:border-box; }
+html,body { margin:0; background:var(--bg); color:var(--ink); font-family:Inter,system-ui,sans-serif; }
+body::before { content:""; position:fixed; inset:0; background:url("iu_logo.jpg") center/contain no-repeat; opacity:.13; pointer-events:none; z-index:0; }
+.wrap { position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:0 20px 60px; }
+header.hero { text-align:center; padding:64px 0 36px; }
+.eyebrow { display:inline-block; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--cream); border:1px solid rgba(238,223,189,.3); padding:6px 12px; border-radius:99px; }
+h1 { font-size:clamp(30px,5vw,52px); line-height:1.08; margin:18px 0 12px; font-weight:800; letter-spacing:-.02em; }
+h1 span { color:#e23b3b; }
+.lede { color:var(--muted); max-width:720px; margin:0 auto; font-size:17px; line-height:1.6; }
+nav.jump { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:24px; }
+nav.jump a { color:var(--ink); text-decoration:none; font-size:13px; padding:7px 12px; border-radius:99px; background:rgba(255,255,255,.06); border:1px solid var(--line); }
+nav.jump a:hover { background:var(--crimson); border-color:var(--crimson); }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin:10px 0 34px; }
+.stat { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; backdrop-filter:blur(6px); }
+.stat small { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
+.stat b { display:block; font-size:26px; margin-top:6px; font-weight:700; }
+section.card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:22px; margin:0 0 22px; backdrop-filter:blur(6px); scroll-margin-top:16px; }
+section.card h2 { margin:0 0 4px; font-size:21px; }
+section.card .what { color:var(--muted); margin:0 0 14px; font-size:14.5px; }
+.frame { width:100%; height:640px; border:0; border-radius:12px; background:#fff; display:block; }
+.frame.dark { background:#111; }
+.insight { margin:14px 0 0; padding:12px 14px; border-left:3px solid #e23b3b; background:rgba(153,0,0,.12); border-radius:0 10px 10px 0; font-size:14.5px; line-height:1.55; }
+.insight b { color:#ff8a8a; }
+#top5 { height:380px; }
+.dl { display:inline-flex; align-items:center; gap:8px; background:var(--crimson); color:#fff; text-decoration:none; padding:11px 18px; border-radius:10px; font-weight:600; }
+.dl:hover { background:#b30000; }
+footer { text-align:center; color:var(--muted); font-size:14px; padding:26px 0 0; line-height:1.8; }
+footer b { color:var(--ink); }
+@media (max-width:760px) { .stats { grid-template-columns:repeat(2,1fr); } .frame { height:520px; } header.hero { padding-top:44px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">Indiana University Bloomington</span>
+    <h1>Campus <span>Crime</span> Dashboard</h1>
+    <p class="lede">An interactive look at crime reported on the IU Bloomington campus: when incidents happen, what types are most common, where the hotspots are, and how cases end up.</p>
+    <nav class="jump">
+      <a href="#locations">Top locations</a><a href="#timeline">Timeline</a><a href="#types">Crime types</a><a href="#outcomes">Outcomes</a><a href="#map">3D map</a><a href="#heatmap">Heatmap</a><a href="#radar">Radar</a><a href="#data">Data</a>
+    </nav>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <section class="card" id="locations">
+    <h2>Top 5 locations with the most reports</h2>
+    <p class="what">Number of reported incidents at each location.</p>
+    <div id="top5"></div>
+    <p class="insight"><b>Insight:</b> Most reports come from a handful of places: the hospital, student housing (Briscoe, Forest, Eigenmann) and Bill Garrett Fieldhouse.</p>
+  </section>
+
+  <section class="card" id="timeline">
+    <h2>Daily crime timeline</h2>
+    <p class="what">Animated daily count of reported incidents. Press play.</p>
+    <iframe class="frame" loading="lazy" src="viz/animated_crime_timeline.html" title="Animated daily crime timeline"></iframe>
+    <p class="insight"><b>Insight:</b> Peaks in reporting line up with busy periods in the campus calendar.</p>
+  </section>
+
+  <section class="card" id="types">
+    <h2>Crime types month by month</h2>
+    <p class="what">Reported incidents per month, split by the most common crime types. Click a type in the legend to hide or show it.</p>
+    <div id="monthly" style="height:460px"></div>
+    <p class="insight"><b>Insight:</b> Most reports in the dataset fall between February and April 2025, with March 2025 the busiest month. Larceny, theft and misdemeanors make up most of them.</p>
+  </section>
+
+  <section class="card" id="outcomes">
+    <h2>From crime type to case outcome</h2>
+    <p class="what">Sankey diagram: each crime type flows to how its cases were resolved.</p>
+    <iframe class="frame dark" loading="lazy" src="viz/animated_sankey.html" title="Crime type to outcome Sankey"></iframe>
+    <p class="insight"><b>Insight:</b> Some crime types are usually closed, while others are more often left open or referred.</p>
+  </section>
+
+  <section class="card" id="map">
+    <h2>3D crime map</h2>
+    <p class="what">Taller bars mean more incidents. Drag to rotate, scroll to zoom, and use the timeline to filter by date.</p>
+    <iframe class="frame dark" loading="lazy" src="viz/crime_data_kepler.html" title="3D interactive crime map"></iframe>
+    <p class="insight"><b>Insight:</b> Shows the hotspots and emerging clusters of incidents across campus.</p>
+  </section>
+
+  <section class="card" id="heatmap">
+    <h2>Crime density heatmap</h2>
+    <p class="what">Where reports are most concentrated.</p>
+    <iframe class="frame" loading="lazy" src="viz/crime_heatmap.html" title="Crime density heatmap"></iframe>
+    <p class="insight"><b>Insight:</b> Confirms the same high-density areas seen on the 3D map.</p>
+  </section>
+
+  <section class="card" id="radar">
+    <h2>Radar plot</h2>
+    <p class="what">Crime patterns compared across categories.</p>
+    <iframe class="frame" loading="lazy" src="viz/radar_plot.html" title="Radar plot"></iframe>
+  </section>
+
+  <section class="card" id="data">
+    <h2>The data</h2>
+    <p class="what">Cleaned incident reports from the IU Bloomington campus crime log, with date and time, crime type, case status, location and coordinates.</p>
+    <a class="dl" href="preprocessed_crime_dataset.csv" download>Download the dataset (CSV)</a>
+  </section>
+
+  <footer>
+    Made by <b>Aryan Ahuja</b>, <b>Freny Reji</b>, <b>Neha Kothavade</b> and <b>Vanshika Kapur</b><br>
+    Indiana University Bloomington
+  </footer>
+</div>
+<script>
+const S = {"n": 496, "month": "2025-03", "type": "Larceny", "status": "OPEN CASE", "from": "2022-01-01", "to": "2025-04-22", "locs": ["IU HEALTH BLOOMINGTON HOSPITAL", "BRISCOE QUAD", "BILL GARRETT FIELDHOUSE", "FOREST QUAD", "EIGENMANN HALL"], "counts": [43, 20, 20, 17, 16]};
+const fmtMonth = m => new Date(m + "-01T00:00").toLocaleString("en-US", { month: "long", year: "numeric" });
+const fmtDate = d => new Date(d + "T00:00").toLocaleString("en-US", { month: "short", year: "numeric" });
+const title = s => s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+document.getElementById("stats").innerHTML = [
+  ["Incidents analysed", S.n.toLocaleString()],
+  ["Busiest month", fmtMonth(S.month)],
+  ["Most common crime", S.type],
+  ["Most common status", title(S.status)],
+].map(([k, v]) => '<div class="stat"><small>' + k + '</small><b>' + v + '</b></div>').join("");
+Plotly.newPlot("top5", [{ type: "bar", x: S.counts.slice().reverse(), y: S.locs.map(title).reverse(), orientation: "h",
+  marker: { color: "#c81e1e" }, text: S.counts.slice().reverse(), textposition: "outside", hovertemplate: "%{y}: %{x} incidents<extra></extra>" }],
+  { paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font: { color: "#e4e4e7", family: "Inter" },
+    margin: { l: 220, r: 40, t: 10, b: 40 }, xaxis: { gridcolor: "rgba(255,255,255,.08)", title: "Incidents" }, yaxis: { automargin: true } },
+  { displayModeBar: false, responsive: true });
+
+const M = {"types": ["Larceny", "Theft", "Misdemeanor", "Assault", "Stalking", "Fraud", "Other"], "months": ["2022-01", "2023-05", "2023-10", "2024-01", "2024-04", "2024-05", "2024-08", "2024-09", "2024-10", "2024-11", "2024-12", "2025-01", "2025-02", "2025-03", "2025-04"], "z": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 23, 67, 39], [0, 0, 0, 0, 0, 0, 0, 2, 6, 2, 1, 1, 19, 51, 36], [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 24, 49, 35], [1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 6, 5, 6, 28, 6], [0, 0, 0, 0, 1, 1, 1, 0, 3, 0, 3, 2, 2, 6, 4], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6, 9, 5], [0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 2, 3, 17, 9]]};
+const pal = ["#c81e1e","#f97316","#eab308","#a855f7","#3b82f6","#14b8a6","#71717a"];
+const mlabel = m => new Date(m + "-01T00:00").toLocaleString("en-US", { month: "short", year: "numeric" });
+Plotly.newPlot("monthly", M.types.map((t, i) => ({ type: "bar", name: t, x: M.months.map(mlabel), y: M.z[i], marker: { color: pal[i % pal.length] },
+  hovertemplate: t + ", %{x}: %{y}<extra></extra>" })),
+  { barmode: "stack", paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font: { color: "#e4e4e7", family: "Inter" },
+    margin: { l: 50, r: 10, t: 10, b: 60 }, legend: { orientation: "h", y: 1.12 }, xaxis: { type: "category" },
+    yaxis: { gridcolor: "rgba(255,255,255,.08)", title: "Incidents" } }, { displayModeBar: false, responsive: true });
+</script>
+</body>
+</html>
